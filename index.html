@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Scoliosis AR</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #ar { position: fixed; inset: 0; }
+  /* p5 畫布藏起來，但撐滿螢幕，讓觸控座標能正確換算 */
+  canvas.p5Canvas {
+    position: fixed; left: 0; top: 0;
+    width: 100vw !important; height: 100vh !important;
+    visibility: hidden; pointer-events: none;
+  }
+  #hint {
+    position: fixed; bottom: 24px; width: 100%; text-align: center;
+    color: #fff; font: 14px sans-serif; opacity: .8; pointer-events: none;
+  }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/p5@2.0.5/lib/p5.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+  }
+}
+</script>
+<script src="sketch.js"></script>
+</head>
+<body>
+<div id="ar"></div>
+<div id="hint">對準圖片　按住螢幕：被量測</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { MindARThree } from 'mindar-image-three';
+
+// 你的目標圖的 高/寬（9:16 直式 = 16/9）
+const TARGET_ASPECT = 16 / 9;
+
+function waitCanvas() {
+  return new Promise(function (resolve) {
+    (function check() {
+      const c = document.querySelector('canvas.p5Canvas');
+      if (c) resolve(c); else requestAnimationFrame(check);
+    })();
+  });
+}
+
+const mindar = new MindARThree({
+  container: document.querySelector('#ar'),
+  imageTargetSrc: './targets.mind'
+});
+const { renderer, scene, camera } = mindar;
+
+const p5canvas = await waitCanvas();
+const tex = new THREE.CanvasTexture(p5canvas);
+tex.colorSpace = THREE.SRGBColorSpace;
+
+const plane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, TARGET_ASPECT),
+  new THREE.MeshBasicMaterial({ map: tex })
+);
+
+const anchor = mindar.addAnchor(0);
+anchor.group.add(plane);
+
+await mindar.start();
+renderer.setAnimationLoop(function () {
+  tex.needsUpdate = true;
+  renderer.render(scene, camera);
+});
+
+// 長按不要跳出選單
+window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+</script>
+</body>
+</html>
