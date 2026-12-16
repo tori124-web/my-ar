@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Scoliosis AR</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; }
+
+  /* 鏡頭畫面：鋪滿整個螢幕 */
+  #cam {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    object-fit: cover;
+  }
+
+  /* p5 畫面：疊在鏡頭上面 */
+  canvas.p5Canvas {
+    position: fixed !important; left: 0; top: 0;
+    width: 100vw !important; height: 100vh !important;
+    object-fit: cover;
+    mix-blend-mode: multiply;   /* 想讓畫面更清楚可改 normal */
+    opacity: 0.85;              /* 越小鏡頭越清楚 */
+    pointer-events: none;
+  }
+
+  #hint {
+    position: fixed; bottom: 24px; width: 100%; text-align: center;
+    color: #fff; font: 14px sans-serif; opacity: .8; pointer-events: none;
+    text-shadow: 0 0 4px #000;
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.0.5/lib/p5.min.js"></script>
+<script src="sketch.js"></script>
+</head>
+<body>
+<video id="cam" autoplay playsinline muted></video>
+<div id="hint">按住螢幕：被量測</div>
+
+<script>
+// 開啟後置鏡頭
+navigator.mediaDevices.getUserMedia({
+  video: { facingMode: { ideal: 'environment' } },
+  audio: false
+}).then(function (stream) {
+  document.getElementById('cam').srcObject = stream;
+}).catch(function () {
+  document.getElementById('hint').textContent = '需要允許相機權限才能使用';
+});
+
+// 長按不要跳出選單
+window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+</script>
+</body>
+</html>
